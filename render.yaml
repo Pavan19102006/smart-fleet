@@ -1,0 +1,175 @@
+# ==============================================================================
+# SMART FLEET (LogiFleet) - Render Blueprint (Infrastructure as Code)
+# Docs: https://render.com/docs/blueprint-spec
+# ==============================================================================
+
+services:
+  # ----------------------------------------------------------------------------
+  # 1. Netflix Eureka Discovery Server
+  # ----------------------------------------------------------------------------
+  - type: web
+    name: smartfleet-eureka
+    env: docker
+    dockerContext: ./eureka-server2
+    dockerfilePath: ./eureka-server2/Dockerfile
+    plan: free
+    region: oregon
+    envVars:
+      - key: PORT
+        value: 8761
+      - key: JAVA_OPTS
+        value: "-Xms128m -Xmx300m -XX:+UseG1GC"
+
+  # ----------------------------------------------------------------------------
+  # 2. Authentication Service
+  # ----------------------------------------------------------------------------
+  - type: web
+    name: smartfleet-auth
+    env: docker
+    dockerContext: ./auth-service
+    dockerfilePath: ./auth-service/Dockerfile
+    plan: free
+    region: oregon
+    envVars:
+      - key: PORT
+        value: 8084
+      - key: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+        fromService:
+          type: web
+          name: smartfleet-eureka
+          property: host
+          # Will resolve to Eureka on Render
+      - key: SPRING_DATASOURCE_URL
+        sync: false # Set your Neon DB JDBC URL in Render dashboard
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false # Set your Neon DB username in Render dashboard
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false # Set your Neon DB password in Render dashboard
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRATION
+        value: "3600000"
+      - key: JAVA_OPTS
+        value: "-Xms128m -Xmx300m -XX:+UseG1GC"
+
+  # ----------------------------------------------------------------------------
+  # 3. Vehicle Service
+  # ----------------------------------------------------------------------------
+  - type: web
+    name: smartfleet-vehicle
+    env: docker
+    dockerContext: ./vehicle-service
+    dockerfilePath: ./vehicle-service/Dockerfile
+    plan: free
+    region: oregon
+    envVars:
+      - key: PORT
+        value: 8081
+      - key: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+        fromService:
+          type: web
+          name: smartfleet-eureka
+          property: host
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: JAVA_OPTS
+        value: "-Xms128m -Xmx300m -XX:+UseG1GC"
+
+  # ----------------------------------------------------------------------------
+  # 4. Trip Service
+  # ----------------------------------------------------------------------------
+  - type: web
+    name: smartfleet-trip
+    env: docker
+    dockerContext: ./trip-service
+    dockerfilePath: ./trip-service/Dockerfile
+    plan: free
+    region: oregon
+    envVars:
+      - key: PORT
+        value: 8082
+      - key: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+        fromService:
+          type: web
+          name: smartfleet-eureka
+          property: host
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: JAVA_OPTS
+        value: "-Xms128m -Xmx300m -XX:+UseG1GC"
+
+  # ----------------------------------------------------------------------------
+  # 5. Maintenance Service
+  # ----------------------------------------------------------------------------
+  - type: web
+    name: smartfleet-maintenance
+    env: docker
+    dockerContext: ./maintenance-service
+    dockerfilePath: ./maintenance-service/Dockerfile
+    plan: free
+    region: oregon
+    envVars:
+      - key: PORT
+        value: 8083
+      - key: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+        fromService:
+          type: web
+          name: smartfleet-eureka
+          property: host
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: JAVA_OPTS
+        value: "-Xms128m -Xmx300m -XX:+UseG1GC"
+
+  # ----------------------------------------------------------------------------
+  # 6. Spring Cloud API Gateway (Public Ingress)
+  # ----------------------------------------------------------------------------
+  - type: web
+    name: smartfleet-gateway
+    env: docker
+    dockerContext: ./api-gateway
+    dockerfilePath: ./api-gateway/Dockerfile
+    plan: free
+    region: oregon
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+        fromService:
+          type: web
+          name: smartfleet-eureka
+          property: host
+      - key: AUTH_SERVICE_URL
+        fromService:
+          type: web
+          name: smartfleet-auth
+          property: host
+      - key: VEHICLE_SERVICE_URL
+        fromService:
+          type: web
+          name: smartfleet-vehicle
+          property: host
+      - key: TRIP_SERVICE_URL
+        fromService:
+          type: web
+          name: smartfleet-trip
+          property: host
+      - key: MAINTENANCE_SERVICE_URL
+        fromService:
+          type: web
+          name: smartfleet-maintenance
+          property: host
+      - key: JAVA_OPTS
+        value: "-Xms128m -Xmx300m -XX:+UseG1GC"

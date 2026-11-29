@@ -1,0 +1,41 @@
+# ==========================================
+# Root .gitignore for SMART FLEET
+# ==========================================
+
+# Environment variables and secrets
+.env
+.env.local
+*.env
+
+# Maven build artifacts
+**/target/
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE Files
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.classpath
+.project
+.settings/
+.springBeans
+.sts4-cache/
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.bak

@@ -1,0 +1,160 @@
+services:
+  # ==========================================================
+  # 1. Netflix Eureka Service Discovery Server
+  # ==========================================================
+  eureka-server:
+    build:
+      context: ./eureka-server2
+      dockerfile: Dockerfile
+    container_name: smartfleet-eureka
+    ports:
+      - "8761:8761"
+    environment:
+      - PORT=8761
+      - JAVA_OPTS=-Xms128m -Xmx256m -XX:+UseG1GC
+    networks:
+      - smartfleet-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8761 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ==========================================================
+  # 2. Spring Cloud API Gateway (Main entrypoint on port 8080)
+  # ==========================================================
+  api-gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: Dockerfile
+    container_name: smartfleet-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - JAVA_OPTS=-Xms128m -Xmx256m -XX:+UseG1GC
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - smartfleet-net
+
+  # ==========================================================
+  # 3. Authentication Service
+  # ==========================================================
+  auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    container_name: smartfleet-auth
+    ports:
+      - "8084:8084"
+    environment:
+      - PORT=8084
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - SPRING_DATASOURCE_URL=${SPRING_DATASOURCE_URL:-jdbc:postgresql://postgres:5432/smartfleet_db}
+      - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME:-postgres}
+      - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD:-postgrespassword}
+      - JWT_SECRET=${JWT_SECRET:-LogiFleetSecretKeyForJWTAuthentication123456789}
+      - JWT_EXPIRATION=${JWT_EXPIRATION:-3600000}
+      - JAVA_OPTS=-Xms128m -Xmx256m -XX:+UseG1GC
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - smartfleet-net
+
+  # ==========================================================
+  # 4. Vehicle Service
+  # ==========================================================
+  vehicle-service:
+    build:
+      context: ./vehicle-service
+      dockerfile: Dockerfile
+    container_name: smartfleet-vehicle
+    ports:
+      - "8081:8081"
+    environment:
+      - PORT=8081
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - SPRING_DATASOURCE_URL=${SPRING_DATASOURCE_URL:-jdbc:postgresql://postgres:5432/smartfleet_db}
+      - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME:-postgres}
+      - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD:-postgrespassword}
+      - JAVA_OPTS=-Xms128m -Xmx256m -XX:+UseG1GC
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - smartfleet-net
+
+  # ==========================================================
+  # 5. Trip Service
+  # ==========================================================
+  trip-service:
+    build:
+      context: ./trip-service
+      dockerfile: Dockerfile
+    container_name: smartfleet-trip
+    ports:
+      - "8082:8082"
+    environment:
+      - PORT=8082
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - SPRING_DATASOURCE_URL=${SPRING_DATASOURCE_URL:-jdbc:postgresql://postgres:5432/smartfleet_db}
+      - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME:-postgres}
+      - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD:-postgrespassword}
+      - JAVA_OPTS=-Xms128m -Xmx256m -XX:+UseG1GC
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - smartfleet-net
+
+  # ==========================================================
+  # 6. Maintenance Service
+  # ==========================================================
+  maintenance-service:
+    build:
+      context: ./maintenance-service
+      dockerfile: Dockerfile
+    container_name: smartfleet-maintenance
+    ports:
+      - "8083:8083"
+    environment:
+      - PORT=8083
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - SPRING_DATASOURCE_URL=${SPRING_DATASOURCE_URL:-jdbc:postgresql://postgres:5432/smartfleet_db}
+      - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME:-postgres}
+      - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD:-postgrespassword}
+      - JAVA_OPTS=-Xms128m -Xmx256m -XX:+UseG1GC
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - smartfleet-net
+
+  # ==========================================================
+  # Optional: Local Postgres (Fallback if not using Neon DB)
+  # ==========================================================
+  # postgres:
+  #   image: postgres:16-alpine
+  #   container_name: smartfleet-postgres
+  #   environment:
+  #     - POSTGRES_USER=postgres
+  #     - POSTGRES_PASSWORD=postgrespassword
+  #     - POSTGRES_DB=smartfleet_db
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - postgres-data:/var/lib/postgresql/data
+  #   networks:
+  #     - smartfleet-net
+
+networks:
+  smartfleet-net:
+    driver: bridge
+
+# volumes:
+#   postgres-data:
