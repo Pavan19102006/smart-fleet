@@ -3,6 +3,7 @@ services:
   # 1. Netflix Eureka Service Discovery Server
   # ==========================================================
   eureka-server:
+    image: smartfleet-eureka:latest
     build:
       context: ./eureka-server2
       dockerfile: Dockerfile
@@ -25,6 +26,7 @@ services:
   # 2. Spring Cloud API Gateway (Main entrypoint on port 8080)
   # ==========================================================
   api-gateway:
+    image: smartfleet-gateway:latest
     build:
       context: ./api-gateway
       dockerfile: Dockerfile
@@ -45,6 +47,7 @@ services:
   # 3. Authentication Service
   # ==========================================================
   auth-service:
+    image: smartfleet-auth:latest
     build:
       context: ./auth-service
       dockerfile: Dockerfile
@@ -70,6 +73,7 @@ services:
   # 4. Vehicle Service
   # ==========================================================
   vehicle-service:
+    image: smartfleet-vehicle:latest
     build:
       context: ./vehicle-service
       dockerfile: Dockerfile
@@ -93,6 +97,7 @@ services:
   # 5. Trip Service
   # ==========================================================
   trip-service:
+    image: smartfleet-trip:latest
     build:
       context: ./trip-service
       dockerfile: Dockerfile
@@ -116,6 +121,7 @@ services:
   # 6. Maintenance Service
   # ==========================================================
   maintenance-service:
+    image: smartfleet-maintenance:latest
     build:
       context: ./maintenance-service
       dockerfile: Dockerfile
@@ -135,26 +141,6 @@ services:
     networks:
       - smartfleet-net
 
-  # ==========================================================
-  # Optional: Local Postgres (Fallback if not using Neon DB)
-  # ==========================================================
-  # postgres:
-  #   image: postgres:16-alpine
-  #   container_name: smartfleet-postgres
-  #   environment:
-  #     - POSTGRES_USER=postgres
-  #     - POSTGRES_PASSWORD=postgrespassword
-  #     - POSTGRES_DB=smartfleet_db
-  #   ports:
-  #     - "5432:5432"
-  #   volumes:
-  #     - postgres-data:/var/lib/postgresql/data
-  #   networks:
-  #     - smartfleet-net
-
 networks:
   smartfleet-net:
     driver: bridge
-
-# volumes:
-#   postgres-data:
